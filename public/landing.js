@@ -38,7 +38,7 @@ function startMetrika() {
     clickmap: true,
     trackLinks: true,
     accurateTrackBounce: true,
-    webvisor: false,
+    webvisor: location.hostname === 'relaxic.tirazh.site',
   });
 }
 
