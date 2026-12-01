@@ -92,3 +92,8 @@ test("studio offers nondestructive framed and material previews",async()=>{
  assert.match(css,/data-material="mosaic"/);assert.match(css,/data-material="stitch"/);
  assert.match(js,/cropData=can\.toDataURL/);
 });
+
+test("subdomain and app use the assigned metric counter", async () => {
+  for(const p of ["/","/app"]){const response=await fetch(base+p,{headers:{Host:"relaxic.tirazh.site"}});assert.equal(response.status,200);assert.match(await response.text(),/data-metrika-id="114798192"/);}
+  const js=await(await fetch(base+"/app.js")).text();assert.match(js,/order_submit_attempt/);assert.match(js,/order_accepted/);assert.match(js,/relaxic-consent/);
+});

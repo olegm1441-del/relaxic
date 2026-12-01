@@ -54,6 +54,8 @@ document.querySelectorAll("a.tracked-link").forEach((link) => {
     if (paused) event.preventDefault();
     const label = link.dataset.linkName || link.textContent.trim().slice(0, 80);
     if (analyticsAllowed && typeof window.ym === "function") {
+      if (link.getAttribute("href") === "#collections") window.ym(METRIKA_ID, "reachGoal", "view_catalog");
+      if (link.getAttribute("href") === "/bot") window.ym(METRIKA_ID, "reachGoal", "contact_click");
       window.ym(METRIKA_ID, "reachGoal", GOAL, {
         label,
         page: window.location.pathname,

@@ -4,7 +4,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "public");
-const metrikaId = String(process.env.YANDEX_METRIKA_ID || "113818310").replace(/\D/g, "");
+const metrikaId = String(process.env.YANDEX_METRIKA_ID || "114798192").replace(/\D/g, "");
+const legacyMetrikaId = "113818310";
 const commit = (process.env.RAILWAY_GIT_COMMIT_SHA || process.env.GIT_COMMIT || "local").slice(0, 7);
 
 const files = new Map([
@@ -161,10 +162,14 @@ export function createApp() {
         return;
       }
 
-      if (pathname === "/" || pathname === "/index.html") {
-        const template = await readFile(path.join(root, "index.html"), "utf8");
+      if (["/", "/index.html", "/app", "/app/"].includes(pathname)) {
+        const isApp = pathname.startsWith("/app");
+        const host = String(req.headers.host || "").split(":")[0].toLowerCase();
+        const counterId = host === "relaxic.tirazh.site" ? metrikaId : legacyMetrikaId;
+        const template = await readFile(path.join(root, isApp ? "app.html" : "index.html"), "utf8");
         const html = template
-          .replaceAll("__METRIKA_ID__", metrikaId)
+          .replaceAll("__METRIKA_ID__", counterId)
+          .replaceAll("__CANONICAL__", host === "relaxic.tirazh.site" ? "https://relaxic.tirazh.site/" : "https://relaxic-production.up.railway.app/")
           .replaceAll("__COMMIT__", commit);
         send(res, 200, html, "text/html; charset=utf-8", "no-cache", head);
         return;
