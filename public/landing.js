@@ -15,11 +15,36 @@ function readConsent() {
   }
 }
 
+
+const ROISTAT_PUBLIC = location.hostname === "relaxic.tirazh.site" &&
+  ["/", "/index.html"].includes(location.pathname);
+
+function hasRoistatConsent() {
+  try {
+    return JSON.parse(localStorage.getItem(CONSENT_KEY))?.roistat === true;
+  } catch { return false; }
+}
+
+function startRoistat() {
+  if (!ROISTAT_PUBLIC || !hasRoistatConsent() || document.querySelector("#roistat-counter")) return;
+  (function(w, d, s, h, id) {
+    w.roistatProjectId = id; w.roistatHost = h;
+    w.roistatPage = d.location.href; w.roistatReferrer = d.referrer;
+    var p = d.location.protocol === "https:" ? "https://" : "http://";
+    var u = /^.*roistat_visit=[^;]+(.*)?$/.test(d.cookie)
+      ? "/dist/module.js"
+      : "/api/site/1.0/" + id + "/init?referrer=" + encodeURIComponent(d.location.href);
+    var script = d.createElement(s);
+    script.id = "roistat-counter"; script.charset = "UTF-8"; script.async = true; script.src = p + h + u;
+    d.head.append(script);
+  })(window, document, "script", "cloud.roistat.com", "ae7ba09f5c9daad43ba146de36833c9f");
+}
+
 function saveConsent(allowed) {
-  localStorage.setItem(CONSENT_KEY, JSON.stringify({ analytics: allowed }));
+  try { localStorage.setItem(CONSENT_KEY, JSON.stringify({ analytics: allowed, ...(ROISTAT_PUBLIC ? { roistat: allowed } : {}) })); } catch {}
   analyticsAllowed = allowed;
   consent.hidden = true;
-  if (allowed) startMetrika();
+  if (allowed) { startMetrika(); startRoistat(); }
 }
 
 function startMetrika() {
@@ -70,5 +95,5 @@ document.querySelectorAll("[data-consent]").forEach((button) => {
 });
 
 const savedConsent = readConsent();
-if (savedConsent === true) startMetrika();
-else if (savedConsent === null) consent.hidden = false;
+if (savedConsent === true && (!ROISTAT_PUBLIC || hasRoistatConsent())) { startMetrika(); startRoistat(); }
+else if (savedConsent === null || (savedConsent === true && ROISTAT_PUBLIC)) consent.hidden = false;
