@@ -48,10 +48,11 @@ const securityHeaders = {
   "x-frame-options": "DENY",
 };
 
-function send(res, status, body, type, cache = "no-store", head = false) {
+function send(res, status, body, type, cache = "no-store", head = false, extraHeaders = {}) {
   const payload = Buffer.isBuffer(body) ? body : Buffer.from(body);
   res.writeHead(status, {
     ...securityHeaders,
+    ...extraHeaders,
     "content-type": type,
     "content-length": payload.length,
     "cache-control": cache,
@@ -171,7 +172,12 @@ export function createApp() {
           .replaceAll("__METRIKA_ID__", counterId)
           .replaceAll("__CANONICAL__", host === "relaxic.tirazh.site" ? "https://relaxic.tirazh.site/" : "https://relaxic-production.up.railway.app/")
           .replaceAll("__COMMIT__", commit);
-        send(res, 200, html, "text/html; charset=utf-8", "no-cache", head);
+        const landingHeaders = !isApp && host === "relaxic.tirazh.site" ? {
+          "content-security-policy": securityHeaders["content-security-policy"]
+            .split("; ").map(directive => /^(script-src|connect-src|img-src) /.test(directive)
+              ? directive + " https://cloud.roistat.com" : directive).join("; "),
+        } : {};
+        send(res, 200, html, "text/html; charset=utf-8", "no-cache", head, landingHeaders);
         return;
       }
 
